@@ -146,7 +146,7 @@ public class BardPlayAnalyzer
      */
     private static void display(String string) {
         System.out.println("["
-            + Thread.currentThread().threadId()
+            + Thread.currentThread().getId()
             + "] "
             + string);
     }

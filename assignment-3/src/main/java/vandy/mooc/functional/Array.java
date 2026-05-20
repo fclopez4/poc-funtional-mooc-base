@@ -8,7 +8,7 @@ import java.util.function.UnaryOperator;
  * A generic unsynchronized array class implemented via a single
  * contiguous buffer.
  */
-@SuppressWarnings({"unchecked", "JavadocBlankLines", "JavadocDeclaration"})
+@SuppressWarnings({"unchecked", "JavadocBlankLines", "JavadocDeclaration", "SuspiciousSystemArraycopy"})
 public class Array<E>
        implements Iterable<E> {
     /**
@@ -62,8 +62,14 @@ public class Array<E>
      *                                  capacity is negative
      */
     public Array(int initialCapacity) {
-        // TODO -- you fill in here.
-        
+        if (initialCapacity > 0) {
+            this.mElementData = new Object[initialCapacity];
+        } else if (initialCapacity == 0) {
+            this.mElementData = EMPTY_ELEMENTDATA;
+        } else {
+            throw new IllegalArgumentException("Illegal Capacity: " +
+                                               initialCapacity);
+        }
     }
 
     /**
@@ -77,25 +83,33 @@ public class Array<E>
      *                              Collection} is null
      */
     public Array(Collection<? extends E> c) {
-        // TODO -- you fill in here.
-        
+        if (c == null) {
+             throw new NullPointerException();
+        }
+        Object[] a = c.toArray();
+        if ((mSize = a.length) != 0) {
+            if (a.getClass() != Object[].class) {
+                mElementData = Arrays.copyOf(a, mSize, Object[].class);
+            } else {
+                mElementData = a;
+            }
+        } else {
+            mElementData = EMPTY_ELEMENTDATA;
+        }
     }
 
     /**
      * @return <tt>true</tt> If this {@link Array} contains no elements
      */
     public boolean isEmpty() {
-        // TODO -- you fill in here (replace 'return false' with
-        // proper code).
-        return false;
+        return mSize == 0;
     }
 
     /**
      * @return The number of elements in this {@link Array}
      */
     public int size() {
-        // TODO -- you fill in here (replace 'return 0' with proper code).
-        return 0;
+        return mSize;
     }
 
     /**
@@ -109,8 +123,15 @@ public class Array<E>
      *         Array} does not contain the element
      */
     public int indexOf(Object o) {
-        // TODO -- you fill in here (replace 'return -1' with proper
-        // code).
+        if (o == null) {
+            for (int i = 0; i < mSize; i++)
+                if (mElementData[i] == null)
+                    return i;
+        } else {
+            for (int i = 0; i < mSize; i++)
+                if (o.equals(mElementData[i]))
+                    return i;
+        }
         return -1;
     }
 
@@ -132,11 +153,12 @@ public class Array<E>
      *                                      Collection} is null
      */
     public boolean addAll(Collection<? extends E> c) {
-        // TODO -- you fill in here (replace 'return false' with
-        // proper code).  Try to avoid using Java loops, but use
-        // System.arraycopy() instead and also call
-        // ensureCapacityInternal() to simplify this code.
-        return false;
+        Object[] a = c.toArray();
+        int numNew = a.length;
+        ensureCapacityInternal(mSize + numNew);
+        System.arraycopy(a, 0, mElementData, mSize, numNew);
+        mSize += numNew;
+        return numNew != 0;
     }
 
     /**
@@ -157,11 +179,14 @@ public class Array<E>
      *                                      Array} is null
      */
     public boolean addAll(Array<E> array) {
-        // TODO -- you fill in here (replace 'return false' with
-        // proper code).  Try to avoid using Java loops, but use
-        // System.arraycopy() instead and also call
-        // ensureCapacityInternal() to simplify this code.
-        return false;
+        if (array == null) {
+            throw new NullPointerException();
+        }
+        int numNew = array.mSize;
+        ensureCapacityInternal(mSize + numNew);
+        System.arraycopy(array.mElementData, 0, mElementData, mSize, numNew);
+        mSize += numNew;
+        return numNew != 0;
     }
 
     /**
@@ -173,11 +198,18 @@ public class Array<E>
      * @return The element that was removed from the {@link Array}
      */
     public E remove(int index) {
-        // TODO -- you fill in here (replace 'return null' with proper
-        // code).  Try to avoid using Java loops, but use
-        // System.arraycopy() instead and also call rangeCheck() to
-        // simplify this code.
-        return null;
+        rangeCheck(index);
+
+        E oldValue = (E) mElementData[index];
+
+        int numMoved = mSize - index - 1;
+        if (numMoved > 0) {
+            System.arraycopy(mElementData, index + 1, mElementData, index,
+                             numMoved);
+        }
+        mElementData[--mSize] = null;
+
+        return oldValue;
     }
 
     /**
@@ -194,8 +226,9 @@ public class Array<E>
      *                                           out of bounds
      */
     public void rangeCheck(int index) throws IndexOutOfBoundsException {
-        // TODO -- you fill in here.
-        
+        if (index >= mSize || index < 0) {
+            throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + mSize);
+        }
     }
 
     /**
@@ -208,9 +241,8 @@ public class Array<E>
      *         Array}
      */
     public E get(int index) {
-        // TODO -- you fill in here (replace 'return null' with proper
-        // code).  Make sure to use the rangeCheck() method here.
-        return null;
+        rangeCheck(index);
+        return (E) mElementData[index];
     }
 
     /**
@@ -224,9 +256,11 @@ public class Array<E>
      * @return The element previously at the specified position
      */
     public E set(int index, E element) {
-        // TODO -- you fill in here (replace 'return null' with proper
-        // code).
-        return null;
+        rangeCheck(index);
+
+        E oldValue = (E) mElementData[index];
+        mElementData[index] = element;
+        return oldValue;
     }
 
     /**
@@ -236,10 +270,9 @@ public class Array<E>
      * @return {@code true}
      */
     public boolean add(E element) {
-        // TODO -- you fill in here (replace 'return false' with
-        // proper code).  Call ensureCapacityInternal() to simplify
-        // this code.
-        return false;
+        ensureCapacityInternal(mSize + 1);
+        mElementData[mSize++] = element;
+        return true;
     }
 
     /**
@@ -254,9 +287,17 @@ public class Array<E>
      *                    Array}
      */
     protected void ensureCapacityInternal(int minCapacity) {
-        // TODO -- you fill in here.  Try to avoid using Java loops,
-        // but use System.arraycopy() or Arrays.copyOf() instead.
-        
+        if (mElementData == EMPTY_ELEMENTDATA) {
+            minCapacity = Math.max(DEFAULT_CAPACITY, minCapacity);
+        }
+
+        if (minCapacity - mElementData.length > 0) {
+            int oldCapacity = mElementData.length;
+            int newCapacity = oldCapacity + (oldCapacity >> 1);
+            if (newCapacity - minCapacity < 0)
+                newCapacity = minCapacity;
+            mElementData = Arrays.copyOf(mElementData, newCapacity);
+        }
     }
 
     /**
@@ -264,9 +305,7 @@ public class Array<E>
      *         Array} in proper sequence
      */
     public Iterator<E> iterator() {
-        // TODO -- you fill in here replacing this statement with your
-        // solution.
-        return null;
+        return new ArrayIterator();
     }
 
     /**
@@ -278,14 +317,12 @@ public class Array<E>
         /**
          * Current position in the {@link Array} (defaults to 0).
          */
-        // TODO - you fill in here.
-        
+        int cursor = 0;
 
         /**
          * Index of last element returned; -1 if no such element.
          */
-        // TODO - you fill in here.
-        
+        int lastRet = -1;
 
         /**
          * @return True if the iteration has more elements that
@@ -293,9 +330,7 @@ public class Array<E>
          */
         @Override
         public boolean hasNext() {
-            // TODO - you fill in here (replace 'return false' with
-            // proper code).
-            return false;
+            return cursor != mSize;
         }
 
         /**
@@ -305,9 +340,14 @@ public class Array<E>
          */
         @Override
         public E next() {
-            // TODO - you fill in here (replace 'return null' with
-            // proper code).
-            return null;
+            if (cursor >= mSize) {
+                throw new NoSuchElementException();
+            }
+
+            int i = cursor;
+            cursor = i + 1;
+            lastRet = i;
+            return (E) mElementData[lastRet];
         }
 
         /**
@@ -320,8 +360,13 @@ public class Array<E>
          */
         @Override
         public void remove() {
-            // TODO - you fill in here
-            
+            if (lastRet < 0) {
+                throw new IllegalStateException();
+            }
+
+            Array.this.remove(lastRet);
+            cursor = lastRet;
+            lastRet = -1;
         }
     }
 
@@ -341,9 +386,10 @@ public class Array<E>
      *                 each element
      */
     public void replaceAll(UnaryOperator<E> operator) {
-        // TODO - you fill in here (this implementation can use a Java
-        //  index-based for loop).
-        
+        Objects.requireNonNull(operator);
+        for (int i = 0; i < mSize; i++) {
+            mElementData[i] = operator.apply((E) mElementData[i]);
+        }
     }
 
     /**
@@ -359,20 +405,17 @@ public class Array<E>
      *               element
      */
     public void forEach(Consumer<? super E> action) {
-        // TODO - You fill in here using a for-each loop or
-        // the Iterator.forEachRemaining() method.
-        
+        Objects.requireNonNull(action);
+        iterator().forEachRemaining(action);
     }
 
     /**
      * @return A {@link List} view of the elements in this {@link Array}
      */
     public List<E> asList() {
-        // TODO - You fill in here, replacing 'return null'
-        // with a solution using a for-each loop or (better
-        // yet) the Iterator.forEachRemaining() method and
-        // a method reference.
-        return null;
+        List<E> list = new ArrayList<>(mSize);
+        iterator().forEachRemaining(list::add);
+        return list;
     }
 
     /*

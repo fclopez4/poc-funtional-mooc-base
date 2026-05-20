@@ -85,9 +85,10 @@ public class FleschKincaidGradeLevelCalculator {
         // return true and the Function parameter should always return
         // 1.
 
-        // TODO -- you fill in here, replacing 'return 0' with
-        // the proper code.
-        return 0;
+        return countItems(text, 
+                          BreakIterator.getSentenceInstance(), 
+                          s -> true, 
+                          s -> 1);
     }
 
     /**
@@ -103,9 +104,10 @@ public class FleschKincaidGradeLevelCalculator {
         // the first character of a word is a letter or digit and the
         // Function parameter should always return 1.
 
-        // TODO -- you fill in here, replacing 'return 0' with the
-        // proper code.
-        return 0;
+        return countItems(text, 
+                          BreakIterator.getWordInstance(), 
+                          s -> Character.isLetterOrDigit(s.charAt(0)), 
+                          s -> 1);
     }
 
     /**
@@ -122,9 +124,10 @@ public class FleschKincaidGradeLevelCalculator {
         // Function parameter should pass the countSyllablesInWord
         // method reference.
 
-        // TODO -- you fill in here, replacing 'return 0' with
-        // the proper code.
-        return 0;
+        return countItems(text, 
+                          BreakIterator.getWordInstance(), 
+                          s -> Character.isLetterOrDigit(s.charAt(0)), 
+                          FleschKincaidGradeLevelCalculator::countSyllablesInWord);
     }
 
     /**
@@ -151,9 +154,23 @@ public class FleschKincaidGradeLevelCalculator {
         // items that match the predicate and return this count at the
         // end of the method.
 
-        // TODO -- you fill in here, replacing 'return 0' with the
-        // proper code.
-        return 0;
+        if (text == null || text.isEmpty()) {
+            return 0;
+        }
+
+        iterator.setText(text);
+        int[] previous = { iterator.first() };
+
+        return java.util.stream.IntStream.generate(iterator::next)
+                .takeWhile(current -> current != BreakIterator.DONE)
+                .mapToObj(current -> {
+                    String substring = text.substring(previous[0], current);
+                    previous[0] = current;
+                    return substring;
+                })
+                .filter(substring -> predicate == null || predicate.test(substring))
+                .mapToInt(substring -> mapper != null ? mapper.apply(substring) : 1)
+                .sum();
     }
 
     /**

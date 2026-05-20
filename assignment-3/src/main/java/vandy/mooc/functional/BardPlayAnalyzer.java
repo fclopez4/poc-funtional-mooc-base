@@ -8,6 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static vandy.mooc.functional.ActiveObject.ActiveObjectArray;
+import static vandy.mooc.functional.ExceptionUtils.rethrowConsumer;
 import static vandy.mooc.functional.ExceptionUtils.rethrowSupplier;
 import static vandy.mooc.functional.OrdinalSuffix.getOrdinalSuffix;
 
@@ -116,7 +117,9 @@ public class BardPlayAnalyzer
         // processed.
 
         // TODO -- Replace 'return null' with the correct solution.
-        return null;
+        var activeObjects = makeActiveObjects();
+        startActiveObjects(activeObjects);
+        return processActiveObjects(activeObjects);
     }
 
     /**
@@ -130,7 +133,7 @@ public class BardPlayAnalyzer
         // BardMap.
 
         // TODO -- Replace 'return null' with the correct solution.
-        return null;
+        return ActiveObject.makeActiveObjects(this::processInput, sBardMap);
     }
 
     /**
@@ -146,7 +149,7 @@ public class BardPlayAnalyzer
         // each one via the ActiveObject.start() method reference.
 
         // TODO -- Replace 'return' with the correct solution.
-        
+        activeObjects.forEach(ActiveObject::start);
     }
 
     /**
@@ -172,8 +175,8 @@ public class BardPlayAnalyzer
         // method to create a formatted result and add it to the end
         // of the results Array.
 
-        // TODO -- Write Java code containing the correct solution.
-        
+        activeObjects.forEach(rethrowConsumer(activeObject ->
+            results.add(makeStringResult(activeObject, activeObject.get()))));
 
         // Return the Array
         return results;

@@ -53,9 +53,7 @@ public class ActiveObject<T, R>
                         T params) {
         // Create a virtual Thread closure and assign it to
         // mRunnableFuture.
-
-        // TODO -- you fill in here.
-        
+        mRunnableFuture = makeThreadClosure(function, params);
     }
 
     /**
@@ -77,14 +75,14 @@ public class ActiveObject<T, R>
 
         // TODO -- you fill in here, replacing 'mRunnableFuture = null'
         //  with the proper code.
-        RunnableFuture<R> runnableFuture = null;
+        RunnableFuture<R> runnableFuture = new FutureTask<>(() -> function.apply(params));
 
         // Create a new unstarted virtual Thread that will run
         // mRunnableFuture in the background after it's started.
 
         // TODO -- you fill in here, replacing 'mThread = null'
         //  with the proper code.
-        mThread = null;
+        mThread = Thread.ofVirtual().unstarted(runnableFuture);
 
         // Return runnableFuture.
         return runnableFuture;
@@ -97,7 +95,7 @@ public class ActiveObject<T, R>
         // Start the virtual Thread.
 
         // TODO -- you fill in here.
-        
+        mThread.start();
     }
 
     /**
@@ -129,7 +127,13 @@ public class ActiveObject<T, R>
 
         // TODO -- you fill in here, replacing 'return null' with the
         // proper code.
-        return null;
+        ActiveObjectArray<K, V, R> activeObjectArray = new ActiveObjectArray<>();
+        
+        inputMap.entrySet().forEach(entry -> 
+            activeObjectArray.add(new ActiveObject<>(task, entry))
+        );
+        
+        return activeObjectArray;
     }
 
     /*
